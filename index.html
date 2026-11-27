@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Knowledge Dashboard — 03-Knowledge Pipeline</title>
+<style>
+:root{--fg:#1a1d21;--muted:#6b7280;--accent:#2563eb;--border:#e5e7eb;--card:#fff;--bg:#f6f7f9}
+@media(prefers-color-scheme:dark){:root{--fg:#e6e8ea;--muted:#9aa2ad;--accent:#7aa2ff;--border:#2a2f36;--card:#171a1e;--bg:#0e1114}}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:-apple-system,'Segoe UI',Roboto,'Noto Sans Thai',sans-serif;display:flex;justify-content:center;padding:24px 12px}
+.wrap{width:100%;max-width:900px}
+</style></head><body><div class="wrap">
+<div class="kd">
+  <header class="kd-head">
+    <div>
+      <div class="kd-title">03 · Knowledge Pipeline</div>
+      <div class="kd-sub" id="kd-sub">ระบบเรียนรู้ 5 สาย · เริ่ม 30/11/2569</div>
+    </div>
+    <div class="kd-ring">
+      <svg viewBox="0 0 72 72"><circle cx="36" cy="36" r="30" fill="none" stroke="var(--border)" stroke-width="7"/>
+      <circle id="kd-arc" cx="36" cy="36" r="30" fill="none" stroke="var(--accent)" stroke-width="7" stroke-linecap="round" stroke-dasharray="188.5" stroke-dashoffset="188.5" transform="rotate(-90 36 36)"/></svg>
+      <div class="kd-ringnum" id="kd-ringnum">…</div>
+      <div class="kd-ringlbl">เป้า 4 สัปดาห์</div>
+    </div>
+  </header>
+  <section class="kd-cards" id="kd-cards"></section>
+  <section class="kd-next">
+    <div class="kd-nextlabel">ครั้งหน้าเริ่มตรงไหน</div>
+    <div class="kd-nextval" id="kd-nextval">กำลังโหลด…</div>
+  </section>
+  <footer class="kd-foot"><span id="kd-stamp"></span> · ดึงข้อมูลสดจาก <a href="https://docs.google.com/spreadsheets/d/146esSn80SBOZZN6CmS3g1JOd9BIYrqQgRnHgx_5nvtg" target="_blank">Knowledge Dashboard (ชีต)</a></footer>
+</div>
+
+<script>
+const SHEET_ID = '146esSn80SBOZZN6CmS3g1JOd9BIYrqQgRnHgx_5nvtg';
+const META = {
+  vibe_coding:{icon:'🖥️',name:'Vibe Coding'},
+  english:{icon:'🇬🇧',name:'English'},
+  agriculture:{icon:'🐟',name:'เกษตร · ปลาหมอ'},
+  news:{icon:'📰',name:'ข่าว Daily Brief'},
+  career_vision:{icon:'🧭',name:'Career Vision'},
+};
+function csvParse(text){
+  const rows=[];let row=[],cur='',q=false;
+  for(let i=0;i<text.length;i++){const c=text[i];
+    if(q){ if(c==='"'){ if(text[i+1]==='"'){cur+='"';i++;} else q=false;} else cur+=c; }
+    else if(c==='"')q=true;
+    else if(c===','){row.push(cur);cur='';}
+    else if(c==='\n'||c==='\r'){ if(c==='\r'&&text[i+1]==='\n')i++; row.push(cur);cur=''; if(row.some(x=>x!==''))rows.push(row); row=[];}
+    else cur+=c;}
+  if(cur!==''||row.length){row.push(cur);if(row.some(x=>x!==''))rows.push(row);}
+  return rows;
+}
+async function load(){
+  let rows;
+  try{
+    const res = await fetch(`https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&sheet=Dashboard&t=${Date.now()}`);
+    rows = csvParse(await res.text());
+    document.getElementById('kd-sub').textContent = 'ระบบเรียนรู้ 5 สาย · เริ่ม 30/11/2569 · 🟢 ดึงสดจากชีต';
+  }catch(e){
+    document.getElementById('kd-sub').textContent = '⚠️ โหลดข้อมูลสดไม่ได้ — เปิดชีตในลิงก์ด้านล่าง';
+    return;
+  }
+  const cards = [];
+  let totalPct = 0, nTracks = 0, nexts = [];
+  for(const r of rows.slice(1)){
+    const id = r[0]; if(!id) continue;
+    if(id==='รวมทั้งหมด'){ continue; }
+    if(!META[id]) continue;
+    const m = META[id];
+    const pct = parseFloat((r[8]||'0').replace('%',''))||0;
+    totalPct += pct; nTracks++;
+    if(r[3] && r[3]!=='-') nexts.push(`${m.icon} ${id}: ${r[3]}`);
+    cards.push({id,icon:m.icon,name:m.name,goal:r[1],status:r[2],next:r[3],review:r[4],level:r[5],streak:r[6],quiz:r[7],pct,link:r[10]});
+  }
+  document.getElementById('kd-cards').innerHTML = cards.map(t=>`
+    <a class="kd-card" href="${t.link}" target="_blank">
+      <div class="kd-cardtop"><span class="kd-ico">${t.icon}</span><span class="kd-name">${t.name}</span><span class="kd-level">${t.level}</span></div>
+      <div class="kd-goal">${t.goal}</div>
+      <div class="kd-row"><span>สถานะ</span><b>${t.status}</b></div>
+      <div class="kd-row"><span>ครั้งหน้า</span><b>${t.next}</b></div>
+      <div class="kd-row"><span>Streak</span><b>${t.streak} วัน</b><span style="margin-left:12px">ควิซ</span><b>${t.quiz}</b></div>
+      <div class="kd-bar"><i style="width:${t.pct}%"></i></div>
+    </a>`).join('');
+  const avg = nTracks? totalPct/nTracks : 0;
+  document.getElementById('kd-arc').style.strokeDashoffset = 188.5*(1-avg/100);
+  document.getElementById('kd-ringnum').textContent = Math.round(avg)+'%';
+  document.getElementById('kd-nextval').textContent = nexts.join(' · ') || '-';
+  document.getElementById('kd-stamp').textContent = 'ดึงข้อมูลเมื่อ: ' + new Date().toLocaleString('th-TH');
+}
+load(); setInterval(load, 5*60*1000);
+</script>
+
+<style>
+.kd{display:flex;flex-direction:column;gap:14px;padding:4px 2px;color:var(--foreground);font-size:13px}
+.kd-head{display:flex;justify-content:space-between;align-items:center;gap:16px}
+.kd-title{font-size:18px;font-weight:700;letter-spacing:.2px}
+.kd-sub{color:var(--muted-foreground);margin-top:2px}
+.kd-ring{position:relative;width:76px;text-align:center;flex:0 0 auto}
+.kd-ring svg{width:76px;height:76px;display:block}
+.kd-ringnum{position:absolute;top:22px;left:0;right:0;font-weight:700;font-size:16px}
+.kd-ringlbl{position:absolute;top:44px;left:0;right:0;font-size:9px;color:var(--muted-foreground)}
+.kd-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
+.kd-card{display:flex;flex-direction:column;gap:5px;padding:12px 14px;border:1px solid var(--border);border-radius:12px;background:var(--card);text-decoration:none;color:var(--foreground);transition:border-color .15s}
+.kd-card:hover{border-color:var(--accent)}
+.kd-cardtop{display:flex;align-items:center;gap:7px}
+.kd-name{font-weight:600}
+.kd-level{margin-left:auto;font-size:10px;padding:2px 8px;border:1px solid var(--border);border-radius:99px;color:var(--muted-foreground)}
+.kd-goal{font-size:11px;color:var(--muted-foreground);min-height:26px}
+.kd-row{display:flex;gap:6px;font-size:11px;color:var(--muted-foreground);align-items:baseline;flex-wrap:wrap}
+.kd-row b{color:var(--foreground);font-weight:500}
+.kd-bar{height:4px;border-radius:99px;background:var(--border);margin-top:3px;overflow:hidden}
+.kd-bar i{display:block;height:100%;background:var(--accent);border-radius:99px}
+.kd-next{border:1px dashed var(--border);border-radius:12px;padding:10px 14px}
+.kd-nextlabel{font-size:10px;color:var(--muted-foreground);text-transform:uppercase;letter-spacing:.8px}
+.kd-nextval{font-weight:600;margin-top:3px}
+.kd-foot{font-size:10px;color:var(--muted-foreground)}
+.kd-foot a{color:var(--accent)}
+</style>
+
+</div></body></html>
