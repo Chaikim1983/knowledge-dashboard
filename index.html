@@ -79,7 +79,15 @@ async function load(){
       <div class="kd-row"><span>ครั้งหน้า</span><b>${t.next}</b></div>
       <div class="kd-row"><span>Streak</span><b>${t.streak} วัน</b><span style="margin-left:12px">ควิซ</span><b>${t.quiz}</b></div>
       <div class="kd-bar"><i style="width:${t.pct}%"></i></div>
+      <div class="kd-actions"><span class="kd-go" data-track="${t.id}">▶ เรียนต่อ</span></div>
     </a>`).join('');
+document.querySelectorAll('.kd-go').forEach(el=>{
+  el.addEventListener('click', ev=>{
+    ev.preventDefault(); ev.stopPropagation();
+    const track = el.dataset.track;
+    window.open(`https://t.me/hermes_m35cscns7qws5fsjj_bot?text=${encodeURIComponent('เรียนต่อ '+track)}`,'_blank');
+  });
+});
   const avg = nTracks? totalPct/nTracks : 0;
   document.getElementById('kd-arc').style.strokeDashoffset = 188.5*(1-avg/100);
   document.getElementById('kd-ringnum').textContent = Math.round(avg)+'%';
@@ -113,6 +121,9 @@ load(); setInterval(load, 5*60*1000);
 .kd-nextlabel{font-size:10px;color:var(--muted-foreground);text-transform:uppercase;letter-spacing:.8px}
 .kd-nextval{font-weight:600;margin-top:3px}
 .kd-foot{font-size:10px;color:var(--muted-foreground)}
+.kd-actions{display:flex;justify-content:flex-end;margin-top:2px}
+.kd-go{font-size:11px;font-weight:600;color:var(--accent);cursor:pointer;border:1px solid var(--accent);border-radius:99px;padding:3px 12px}
+.kd-go:hover{opacity:.8}
 .kd-foot a{color:var(--accent)}
 </style>
 
