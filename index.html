@@ -105,7 +105,16 @@ document.querySelectorAll('.kd-go').forEach(el=>{
     const ds = String(now.getDate()).padStart(2,'0')+'/'+String(now.getMonth()+1).padStart(2,'0');
     const today = trows.filter(r=>r[0] && r[0].includes(ds));
     const box = document.getElementById('kd-todaylist');
-    if(!today.length){ box.innerHTML = '<div class="kd-todayrow">วันนี้ไม่มีคิวเรียนในตาราง (นอกช่วงหลักสูตร)</div>'; }
+    if(!today.length){
+      const future = trows.find(r=>r[0] && /[0-9]{2}\/[0-9]{2}/.test(r[0]) && r[4] && r[4]!=='-' && r[2]==='หน้าคอม' && (r[0].match(/([0-9]{2})\/([0-9]{2})/)||[]).length);
+      let nextInfo = '';
+      if(future){
+        const m = future[0].match(/([0-9]{2})\/([0-9]{2})/);
+        const dayName = future[0].split(' ')[0];
+        nextInfo = `ยังไม่เริ่ม — คิวแรก: ${dayName} ${m[1]}/${m[2]} · ${future[4]}`;
+      }
+      box.innerHTML = `<div class="kd-todayrow"><span class="kd-what">${nextInfo || 'วันนี้ไม่มีคิวเรียนในตาราง'}</span></div>`;
+    }
     else box.innerHTML = today.map(r=>{
       const [d] = r[0].split(' ');
       return `<div class="kd-todayrow"><span class="kd-chip">${r[3]}</span><span class="kd-t">${r[1]}</span><span class="kd-what">${r[4]}</span></div>`;
