@@ -99,7 +99,7 @@ document.querySelectorAll('.kd-go').forEach(el=>{
   document.getElementById('kd-stamp').textContent = 'ดึงข้อมูลเมื่อ: ' + new Date().toLocaleString('th-TH');
   // --- วันนี้เรียนอะไร: ดึง tab ตารางเรียน เทียบวันที่วันนี้ (dd/mm) ---
   try{
-    const res2 = await fetch(`https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&sheet=ตารางเรียน&t=${Date.now()}`);
+    const res2 = await fetch(`https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=csv&gid=792274465&t=${Date.now()}`);
     const trows = csvParse(await res2.text());
     const now = new Date();
     const ds = String(now.getDate()).padStart(2,'0')+'/'+String(now.getMonth()+1).padStart(2,'0');
