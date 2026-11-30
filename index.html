@@ -21,6 +21,10 @@ body{margin:0;background:var(--bg);color:var(--fg);font-family:-apple-system,'Se
       <div class="kd-ringlbl">เป้า 4 สัปดาห์</div>
     </div>
   </header>
+  <section class="kd-today">
+    <div class="kd-nextlabel">วันนี้เรียนอะไร</div>
+    <div id="kd-todaylist"><div class="kd-todayrow">กำลังโหลด…</div></div>
+  </section>
   <section class="kd-cards" id="kd-cards"></section>
   <section class="kd-next">
     <div class="kd-nextlabel">ครั้งหน้าเริ่มตรงไหน</div>
@@ -93,6 +97,20 @@ document.querySelectorAll('.kd-go').forEach(el=>{
   document.getElementById('kd-ringnum').textContent = Math.round(avg)+'%';
   document.getElementById('kd-nextval').textContent = nexts.join(' · ') || '-';
   document.getElementById('kd-stamp').textContent = 'ดึงข้อมูลเมื่อ: ' + new Date().toLocaleString('th-TH');
+  // --- วันนี้เรียนอะไร: ดึง tab ตารางเรียน เทียบวันที่วันนี้ (dd/mm) ---
+  try{
+    const res2 = await fetch(`https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&sheet=ตารางเรียน&t=${Date.now()}`);
+    const trows = csvParse(await res2.text());
+    const now = new Date();
+    const ds = String(now.getDate()).padStart(2,'0')+'/'+String(now.getMonth()+1).padStart(2,'0');
+    const today = trows.filter(r=>r[0] && r[0].includes(ds));
+    const box = document.getElementById('kd-todaylist');
+    if(!today.length){ box.innerHTML = '<div class="kd-todayrow">วันนี้ไม่มีคิวเรียนในตาราง (นอกช่วงหลักสูตร)</div>'; }
+    else box.innerHTML = today.map(r=>{
+      const [d] = r[0].split(' ');
+      return `<div class="kd-todayrow"><span class="kd-chip">${r[3]}</span><span class="kd-t">${r[1]}</span><span class="kd-what">${r[4]}</span></div>`;
+    }).join('');
+  }catch(e){ document.getElementById('kd-todaylist').innerHTML = '<div class="kd-todayrow">โหลดตารางวันนี้ไม่ได้</div>'; }
 }
 load(); setInterval(load, 5*60*1000);
 </script>
@@ -117,6 +135,11 @@ load(); setInterval(load, 5*60*1000);
 .kd-row b{color:var(--foreground);font-weight:500}
 .kd-bar{height:4px;border-radius:99px;background:var(--border);margin-top:3px;overflow:hidden}
 .kd-bar i{display:block;height:100%;background:var(--accent);border-radius:99px}
+.kd-today{border:1px solid var(--border);border-radius:12px;padding:10px 14px;background:var(--card)}
+.kd-todayrow{display:flex;gap:8px;align-items:baseline;padding:4px 0;font-size:12px;flex-wrap:wrap}
+.kd-chip{font-size:10px;font-weight:600;color:var(--accent);border:1px solid var(--accent);border-radius:99px;padding:1px 8px;white-space:nowrap}
+.kd-t{font-size:10px;color:var(--muted-foreground);white-space:nowrap}
+.kd-what{font-weight:500}
 .kd-next{border:1px dashed var(--border);border-radius:12px;padding:10px 14px}
 .kd-nextlabel{font-size:10px;color:var(--muted-foreground);text-transform:uppercase;letter-spacing:.8px}
 .kd-nextval{font-weight:600;margin-top:3px}
